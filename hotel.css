@@ -1,0 +1,160 @@
+.hotel-ask {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hotel-optout .hotel-ask img,
+.hotel-optout .hotel-ask .hotel-question {
+  transform: translateY(8px) scale(.93);
+  transform-origin: center bottom;
+  transition: transform 260ms cubic-bezier(.2,.65,.25,1), opacity 240ms ease;
+}
+
+.hotel-optout .hotel-ask .hotel-question { opacity: 1; }
+
+.hotel-optout:has([data-action="skip-hotel"]:is(:hover, :focus-visible)) .hotel-ask {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease-out;
+}
+
+.hotel-optout:has([data-action="skip-hotel"]:is(:hover, :focus-visible)) .hotel-ask :is(img, .hotel-question) {
+  transform: none;
+}
+
+.hotel-map .map-expand {
+  width: 44px;
+  height: 44px;
+}
+
+.hotel-map .map-expand img { width: 24px; height: 24px; }
+.hotel-top:has(+ .hotel-alternatives .hotel-locator[open]) .hotel-map { visibility: hidden; }
+.hotel-alternatives { position: relative; }
+.hotel-alternatives.without-recommendation { margin-top: 36px; }
+.hotel-alternatives.without-recommendation > h2 { font-size: 28px; font-weight: 500; }
+
+.hotel-price-filter,
+.hotel-locator { position: relative; }
+
+.hotel-price-filter > summary,
+.hotel-locator > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.hotel-price-filter > summary::-webkit-details-marker,
+.hotel-locator > summary::-webkit-details-marker { display: none; }
+
+.hotel-price-filter > summary {
+  display: flex;
+  align-items: center;
+  width: 201px;
+}
+
+.hotel-price-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 8;
+  display: grid;
+  gap: 24px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 18px 15px 15px;
+  border: 1px solid #dedfe2;
+  border-radius: 13px;
+  background: #fff;
+  color: #333;
+  box-shadow: 0 7px 22px #0003;
+  color-scheme: light;
+}
+
+.hotel-price-menu h3 { font-size: 16px; line-height: 22px; font-weight: 400; }
+.hotel-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hotel-range-fields label {
+  display: grid;
+  gap: 2px;
+  padding: 6px 12px 7px;
+  border-radius: 8px;
+  background: #f1f2f5;
+  color: #757575;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.hotel-range-fields input {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #333;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.hotel-price-menu > .btn { width: 100%; min-height: 44px; border-radius: 8px; }
+.hotel-range-error { font-size: 13px; line-height: 17px; color: #a12622; }
+.hotel-range-error:empty { display: none; }
+
+.hotel-locator {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.hotel-locator > summary { color: var(--text); }
+
+.hotel-location-menu {
+  position: absolute;
+  z-index: 7;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  width: min(392px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface-raised);
+  box-shadow: 0 10px 22px #0007;
+}
+
+.hotel-location-menu button {
+  border: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.hotel-location-menu button:is(:hover,[aria-pressed="true"]) { background: var(--surface); }
+.hotel-empty { padding-block: 12px; }
+.hotel-skip-dialog .dialog-copy { gap: 12px; }
+.hotel-skip-dialog .dialog-copy h2 { font-size: 22px; line-height: 28px; }
+.hotel-skip-dialog .dialog-actions { flex-wrap: wrap; }
+.hotel-skip-dialog .btn.primary:focus-visible {
+  outline: 2px solid #71631a;
+  outline-offset: -4px;
+}
+
+.hotel-review-offer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hotel-review-offer img { width: 68px; height: 68px; object-fit: contain; }
+.hotel-review-offer .btn { margin-left: auto; }
+.hotel-review-offer h2 { margin-bottom: 4px; }
+
+@media (max-width: 670px) {
+  .hotel-title-space .hotel-question { top: 0; right: 82px; }
+  .hotel-title-space .hotel-optout img { right: 8px; }
+  .hotel-review-offer { flex-wrap: wrap; }
+  .hotel-review-offer .btn { margin-left: 84px; }
+}

@@ -55,3 +55,87 @@
   .flight-route-deck.return-step [data-flight-panel="back"] { left: 0; margin-top: 0; }
   .flight-route-deck .flight-route-preview { display: none; }
 }
+
+.flight-fare {
+  font: 400 22px/28px Unica, Arial, sans-serif;
+  font-variant-numeric: normal;
+}
+.manual-selected {
+  font: 400 22px/28px Unica, Arial, sans-serif;
+}
+.manual-selected img {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.flights-recommended {
+  gap: 32px;
+  padding: 24px;
+}
+.flights-recommended:not(.is-selected) > .right-actions { margin-top: -8px; }
+.flights-recommended > .right-actions > .pill {
+  min-height: 30px;
+  padding-inline: 12px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+.flights-recommended.is-selected > .right-actions > .pill { min-width: 0; }
+.flights-recommended .flight-route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.flights-recommended .clock-row { gap: 24px; }
+.flights-recommended .clock-row strong { display: block; }
+.flights-recommended .airport { margin-top: 8px; }
+.flights-recommended .clock-row .clock-line {
+  background: #84878c;
+  margin-top: 13.5px;
+}
+.flights-recommended .clock-line::before,
+.flights-recommended .clock-line::after { background: #84878c; }
+.flights-recommended .clock-line::before { left: -2px; }
+.flights-recommended .clock-line::after { right: -2px; }
+.flights-recommended .flight-card {
+  min-height: 122px;
+}
+.flights-recommended .flight-info { gap: 8px; }
+.flights-recommended .flight-details summary img {
+  width: 24px;
+  height: 24px;
+}
+.flights-recommended .flight-price { min-height: 122px; }
+.flights-recommended .flight-baggage { gap: 4px; }
+
+@media (min-width: 931px) {
+  .flights-recommended .flight-card {
+    --info-column: min(25.26%, 267px);
+    grid-template-columns: minmax(0, 1fr) var(--info-column) 85px;
+    gap: 0;
+  }
+  .flights-recommended .flight-card + .flight-card { --info-column: min(25.45%, 269px); }
+  .flights-recommended.is-selected .flight-card {
+    --info-column: min(21.1%, 223px);
+    --departure-time-width: 67px;
+    --arrival-time-width: 73px;
+    grid-template-columns: minmax(0, 1fr) var(--info-column) 85px 203px;
+  }
+  .flights-recommended.is-selected .flight-card + .flight-card {
+    --info-column: min(20.81%, 220px);
+    --departure-time-width: 74px;
+    --arrival-time-width: 71px;
+  }
+  .flights-recommended .clock-row > :first-child { flex: 0 0 var(--departure-time-width, 72px); min-width: 0; }
+  .flights-recommended .clock-row > :last-child { flex: 0 0 var(--arrival-time-width, 72px); min-width: 0; }
+  .flights-recommended .flight-info { padding-left: 32px; }
+  .flights-recommended.is-selected .flight-card > .btn { margin-left: 32px; }
+}
+@media (max-width: 670px) {
+  .flights-recommended .flight-card,
+  .flights-recommended .flight-price { min-height: auto; }
+  .flights-recommended .clock-row { gap: 16px; }
+  .flights-recommended > .right-actions { flex-wrap: wrap; }
+}

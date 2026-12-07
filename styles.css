@@ -338,3 +338,130 @@ dialog.budget-dialog { width: min(480px,calc(100% - 24px)); border-radius: 32px;
   .manual-flight-list .tile { padding: 16px; }
   .manual-flight-list .tag.top { top: -25px; left: -4px; }
 }
+
+/* Source Figma cards and request states. */
+.home-primary .home-status { min-height: 128px; }
+.home-grid .home-section-title h2 { font-weight: 500; }
+.home-secondary > .trip-summary {
+  background: #252528;
+  box-shadow: none;
+  min-height: 115px;
+}
+.trip-summary-copy { display: grid; gap: 8px; }
+.trip-summary-copy > p:first-child, .trip-summary-copy strong { font-weight: 500; }
+.trip-summary-copy strong { color: var(--text); }
+.home-secondary .calendar-icon strong { font-size: 17px; line-height: 22px; font-weight: 500; }
+.home-grid .invite { background: #292929; color: #fff; }
+.home-grid .invite::before { background: rgb(35 35 35 / 50%); backdrop-filter: blur(5px); }
+.home-grid .invite .invite-title { font-size: 17px; line-height: 22px; font-weight: 500; }
+.home-grid .invite .invite-details { position: absolute; top: 247px; left: 24px; right: 24px; }
+.home-grid .invite strong { display: block; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -.28px; }
+.home-grid .invite p { font-size: 17px; line-height: 22px; font-weight: 400; }
+.home-grid .help h2 { font-weight: 500; }
+.home-grid .help .inline-title > .btn { min-height: 28px; padding: 0; font-size: 17px; line-height: 22px; font-weight: 400; }
+.home-grid .help-list .btn {
+  gap: 8px;
+  padding: 16px 20px;
+  min-height: 56px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+  text-align: left;
+}
+.home-grid .help-list .btn > span { flex: 1; }
+
+.review-screen .flight-group, .request-screen .request-flight-group, .edit-screen .flight-group { gap: 24px; }
+:is(.review-screen,.request-screen,.edit-screen) .flight-card { min-height: 122px; }
+:is(.review-screen,.request-screen,.edit-screen) .flight-airline { margin-bottom: 16px; font-weight: 500; }
+:is(.review-screen,.request-screen,.edit-screen) .flight-route { margin-bottom: 8px; }
+:is(.review-screen,.request-screen,.edit-screen) .clock-row strong { display: block; line-height: 28px; }
+:is(.review-screen,.request-screen,.edit-screen) .airport { margin-top: 8px; font-size: 13px; }
+:is(.review-screen,.request-screen,.edit-screen) .flight-info { gap: 8px; }
+:is(.review-screen,.request-screen,.edit-screen) .flight-info > span:first-child { font-size: 17px; line-height: 22px; }
+.request-screen .request-flight-group .overview-title { gap: 12px; margin: 0; font-size: 22px; line-height: 28px; font-weight: 400; }
+.request-screen > .request-header { margin-bottom: 37px; }
+:is(.request-screen,.edit-screen) .request-header .status { margin-top: 12px; gap: 8px; }
+:is(.request-screen,.edit-screen) .request-header .status img { width: 32px; height: 32px; }
+:is(.request-screen,.edit-screen) .request-header .status-label { font-size: 12px; font-weight: 500; line-height: 16px; padding: 4px 8px; background: var(--surface); color: #fff; }
+:is(.request-screen,.edit-screen) .event-people { display: flex; gap: 8px; align-items: start; font-size: 17px; line-height: 22px; }
+:is(.request-screen,.edit-screen) .event-people img { width: 24px; height: 24px; flex: none; }
+:is(.request-screen,.edit-screen) .event-people span { color: var(--text); }
+.event-endpoint, .event-duration { display: grid; gap: 4px; font-size: 17px; line-height: 22px; }
+.event-duration { justify-items: center; }
+.event-duration img { width: 24px; height: 24px; }
+.request-screen .review-foot { margin-top: 32px; }
+.request-screen .document-copy { margin: 8px 0 24px; max-width: 332px; }
+.request-screen .instructions { max-width: 742px; margin-top: 48px; }
+.instructions-grid { display: grid; grid-template-columns: minmax(0,533px) 177px; gap: 32px; align-items: start; }
+.instructions-grid > .btn { min-height: 56px; border-radius: 16px; }
+.instructions-copy h2 { margin-bottom: 8px; font-size: 22px; line-height: 28px; font-weight: 400; }
+.request-screen .instructions-copy ol { display: grid; gap: 24px; margin: 24px 0 0; padding: 0; max-width: 424px; list-style: none; counter-reset: trip-step; }
+.request-screen .instructions-copy li {
+  position: relative;
+  min-height: 32px;
+  margin: 0;
+  padding-left: 47px;
+  counter-increment: trip-step;
+}
+.request-screen .instructions-copy li::before {
+  content: counter(trip-step);
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 500;
+}
+.request-screen .guide-title { margin-top: 104px; font-size: 22px; line-height: 28px; }
+.request-screen .policy-grid { max-width: 730px; gap: 16px 26px; margin-top: 24px; }
+.request-screen .policy-grid h3 { margin-bottom: 8px; font-size: 17px; line-height: 22px; font-weight: 500; }
+.request-screen .policy-grid p { font-size: 17px; line-height: 22px; font-weight: 400; }
+.edit-screen { padding-top: 2px; }
+.edit-screen .request-header > .btn { min-width: 240px; min-height: 56px; margin-top: 8px; background: var(--surface); font-size: 17px; line-height: 22px; font-weight: 400; }
+.edit-compare { margin-top: 14px; }
+.edit-compare .compare-button { gap: 4px; padding-inline: 8px; background: var(--surface); border-radius: 16px; font-size: 14px; line-height: 18px; letter-spacing: -.28px; font-weight: 500; }
+.edit-compare .compare-button img { width: 24px; height: 24px; object-fit: contain; }
+
+@media (min-width: 931px) {
+  .home-secondary > .home-section-title:first-child { margin-block-end: -4px; }
+  .home-secondary > .invite { margin-block-start: -4px; margin-inline-start: -3px; }
+  :is(.review-screen,.request-screen) .flight-card { grid-template-columns: 65.53% minmax(0,1fr) auto; column-gap: 0; }
+  :is(.review-screen,.request-screen) .flight-info { margin-inline-start: clamp(24px, 6vw, 86px); }
+  .edit-screen .flight-card.with-action { grid-template-columns: minmax(200px,1fr) 163px 98px 170px; }
+}
+@media (max-width: 670px) {
+  .request-screen .instructions { margin-top: 36px; }
+  .request-screen .guide-title { margin-top: 48px; }
+  .instructions-grid { grid-template-columns: 1fr; gap: 20px; }
+  .instructions-grid > .btn { justify-self: start; min-width: 140px; }
+  .request-screen .policy-grid { gap: 14px; }
+  .event-timeline { gap: 6px; }
+  .event-endpoint, .event-duration { font-size: 15px; }
+}
+
+@font-face {
+  font-family: "Haas Clock";
+  src: local("Neue Haas Grotesk Display Pro 65 Medium"), local("NeueHaasDisplay-Mediu");
+  font-weight: 500;
+}
+:is(.review-screen,.request-screen) .clock-row strong { font-family: "Haas Clock", Unica, Arial, sans-serif; }
+:is(.request-screen,.edit-screen) .event-card h2 { line-height: 34px; }
+.request-screen .summary-hotel > .overview-title { gap: 12px; margin-bottom: 24px; font-weight: 400; }
+.request-screen .summary-hotel .hotel-summary-title strong { line-height: 28px; }
+.request-screen .summary-hotel .hotel-caption { margin: 8px 0; }
+.request-screen .summary-hotel > p:not(.hotel-caption) { font-size: 22px; line-height: 28px; }
+.request-screen .summary-hotel .room-photos img { height: 168px; border-radius: 24px; }
+.request-screen .summary-hotel .room-photos img:only-child { width: min(100%, 353px); }
+.request-screen .summary-hotel > .right-actions { margin-top: 24px; }
+.request-screen .guide-title { margin-top: 106px; }
+@media (min-width: 931px) {
+  :is(.review-screen,.request-screen,.edit-screen) .clock-row { gap: 24px; }
+}
+@media (max-width: 670px) {
+  .request-screen .guide-title { margin-top: 48px; }
+}

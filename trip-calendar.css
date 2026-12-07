@@ -1,0 +1,51 @@
+.trip-date { position: relative; min-width: 0; }
+.trip-date-field { width: 100%; border: 0; text-align: left; color: var(--text); }
+.trip-date-label { color: var(--muted); }
+.trip-calendar {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: var(--calendar-offset, 0px);
+  z-index: 8;
+  width: min(572px, calc(100vw - 24px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 12px 40px #0009;
+}
+.trip-calendar[hidden] { display: none; }
+.trip-calendar-prompt { padding-right: 90px; color: var(--muted); font-size: 15px; line-height: 32px; }
+.trip-calendar-controls { position: absolute; inset: 20px 20px auto auto; display: flex; gap: 8px; }
+.trip-calendar-controls button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: 23px/1 Unica, Arial, sans-serif;
+}
+.trip-calendar-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.trip-calendar-month h3 { margin: 12px 0; font-size: 22px; line-height: 28px; font-weight: 500; text-transform: capitalize; }
+.trip-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center; }
+.trip-calendar-weekday { color: var(--muted); font-size: 13px; line-height: 24px; }
+.trip-calendar-grid button {
+  height: 34px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+.trip-calendar-grid button:hover { background: var(--surface-raised); }
+.trip-calendar-grid .range-middle { border-radius: 0; background: var(--surface-raised); }
+.trip-calendar-grid .range-edge, .trip-calendar-grid .range-edge:hover { background: var(--accent); color: #171717; }
+@media (max-width: 560px) {
+  .trip-calendar { width: min(342px, calc(100vw - 24px)); padding: 16px; }
+  .trip-calendar-controls { inset: 16px 16px auto auto; }
+  .trip-calendar-months { grid-template-columns: 1fr; }
+  .trip-calendar-month + .trip-calendar-month { display: none; }
+}

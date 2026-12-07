@@ -1,4 +1,5 @@
 import { animateMascot } from './mascot.js';
+import { formatTripDate, installTripCalendar, tripCalendarField } from './trip-calendar.js';
 import { captureFlightLayout, playFlightLayout } from './flight-motion.js';
 
 const app = document.querySelector('#app');
@@ -9,7 +10,6 @@ const price = amount => new Intl.NumberFormat('ru-RU').format(amount) + ' ₽';
 const escape = text => String(text ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const picture = (file, alt = '', classes = '') => `<img src="${assets}${file}" alt="${escape(alt)}" class="${classes}">`;
 const eventTitle = 'Стратегическая встреча с командой разработки';
-const people = 'Ветлугин Иван, Бондарчук Ольга, Елизавета Роднина';
 const savedPurpose = 'Провести рабочую встречу с командой проекта в московском офисе компании. Обсудить текущий статус проекта, результаты выполненных задач и вопросы, требующие совместного решения. Согласовать план работ и сроки запуска следующего этапа, распределить задачи между участниками и определить ответственных. По итогам встречи зафиксировать принятые решения и договорённости.';
 const purposes = ['Деловая встреча', 'Конференция', 'Обучение'];
 const travelClasses = ['Эконом', 'Комфорт', 'Бизнес', 'Первый'];
@@ -41,6 +41,7 @@ const help = [
 ];
 const createDraft = () => ({
   city:'Казань', dates:'21 дек, пн – 23 дек, ср', purpose:purposes[0], note:'', via:'', complex:false,
+  dateRangeStart:'2026-12-21', dateRangeEnd:'2026-12-23',
   out:null, back:null, hotel:null, service:'Комфорт', sort:'Лучшее', hotelMax:'Цена', direct:false
 });
 let draft = createDraft();
@@ -52,13 +53,16 @@ let editing = false;
 let editBase = null;
 let replaceDirection = null;
 let flightLeg = 'out';
+const chosenFlightLegs = new Set();
 let compare = false;
 let hotelPreview = 0;
 let postBudgetRoute = 'review';
+let budgetReplacement = recommendedOut.id;
 let hadBudgetChange = false;
 let disposeMascot = null;
 let noticeTimer = null;
 let focusAfterNavigation = null;
+let forceBudgetAfterHotel = false;
 const knownRoutes = new Set(['home','start','flights','hotel','review','request','edit']);
 
 function route() {
@@ -90,7 +94,7 @@ function back(destination) {
 function stepper(step) {
   const labels = ['Направление','Рейсы','Отель','Финальные детали'];
   return `<div class="stepper">
-    ${picture(`stepper-${step}.svg`)}
+    ${picture(step===4?'stepper-4-blend.png':`stepper-${step}.svg`)}
     <ol class="visually-hidden" aria-label="Шаги заявки">
       ${labels.map((label, i) => `<li${i+1===step?' aria-current="step"':''}>${label}</li>`).join('')}
     </ol>
@@ -102,7 +106,7 @@ function status(kind = application.status) {
     approved:['Согласовано','status-todo.svg'],
     review:['На рассмотрении','in-review.svg'],
     pending:['На повторном согласовании','status-progress.svg'],
-    editing:['Включен режим редактирования','status-progress.svg']
+    editing:['Включен режим редактирования','edit-paused.svg']
   };
   const [label, image] = entries[kind];
   return `<div class="status ${kind}">${picture(image)}<span class="status-label">${label}</span></div>`;
@@ -110,7 +114,7 @@ function status(kind = application.status) {
 
 function home() {
   return `<div class="home-grid" data-figma="444:12499">
-    <div class="stack">
+    <div class="stack home-primary">
       <section class="tile create-tile">
         ${picture('home-star.png')}
         <h1>Заявка<br>на командировку</h1>
@@ -122,20 +126,20 @@ function home() {
       </button>
       <section class="tile help">
         <div class="inline-title"><h2>Помощь</h2>${button('Все','help-all','ghost pill')}</div>
-        <div class="help-list">${help.map(([question],i) => `<button type="button" class="btn" data-action="help" data-value="${i}"><span>${escape(question)}</span>${picture('chevron.svg')}</button>`).join('')}</div>
+        <div class="help-list">${help.map(([question],i) => `<button type="button" class="btn" data-action="help" data-value="${i}"><span>${i===1?'О доплатах в командировках<br>в выходные дни':escape(question)}</span>${picture('chevron.svg')}</button>`).join('')}</div>
       </section>
     </div>
-    <div class="stack">
+    <div class="stack home-secondary">
       <section class="tile tile-head home-section-title"><h2>Командировки</h2><a href="#request">Все</a></section>
       <button type="button" class="tile trip-summary" data-action="view-request">
         <div class="calendar-icon"><small>Дек</small><strong>21</strong><small>Пн</small></div>
-        <div><p>Собрание дизайн-лидов разных департаментов Т-Банка, Казань</p><p class="muted" style="margin-top:7px"><span style="color:var(--text)">Участники:</span> Вы, Ветлугин Иван,<br>Бондарчук Ольга, Елизавета Роднина</p></div>
+        <div class="trip-summary-copy"><p>Собрание дизайн-лидов разных департаментов Т-Банка, Казань</p><p class="muted"><strong>Участники:</strong> Вы, Ветлугин Иван,<br>Бондарчук Ольга, Елизавета Роднина</p></div>
       </button>
       <section class="tile tile-head home-section-title"><h2>Поручения и приглашения в командировки</h2><a href="#request">Все</a></section>
       <button type="button" class="invite" data-action="view-request">
         ${picture('moscow.png')}
-        <span>Стратегическая встреча<br>с командой разработки</span>
-        <div><strong>Москва,<br>21 дек – 23 дек</strong><p>Ветлугин Иван Сергеевич</p></div>
+        <span class="invite-title">Стратегическая встреча<br>с командой разработки</span>
+        <div class="invite-details"><strong>Москва,<br>21 дек – 23 дек</strong><p>Ветлугин Иван Сергеевич</p></div>
       </button>
     </div>
   </div>`;
@@ -147,7 +151,7 @@ function directionForm(value = draft) {
       <h2>Направление</h2>
       <div class="field-row">
         <div class="input-box"><label for="city">Куда</label><input id="city" name="city" data-field="city" value="${escape(value.city)}" list="cities" required><datalist id="cities"><option>Казань</option><option>Москва</option><option>Санкт-Петербург</option></datalist></div>
-        <div class="input-box"><label for="dates">Когда</label><input id="dates" name="dates" data-field="dates" value="${escape(value.dates)}" required></div>
+        ${tripCalendarField(value, escape)}
       </div>
       ${value.complex ? '<div class="input-box" style="margin-top:12px"><label for="via">Через город</label><input id="via" name="via" data-field="via" value="' + escape(value.via) + '"></div>' : ''}
       <button type="button" class="route-link" data-action="complex" aria-expanded="${value.complex}">${picture('route-accent.svg')}Сложный маршрут</button>
@@ -178,19 +182,21 @@ function flightDetails() {
 
 function flightCard(flight, { compact = false, action = '', label = 'Выбрать', includeTag = false } = {}) {
   if (!flight) return '';
-  const to = flight.back ? 'Обратно в Москву · 23 дек' : 'В ' + escape(draft.city || 'Казань') + ' · 21 дек';
+  const destination = flight.back ? 'Обратно в Москву' : 'В ' + (draft.city || 'Казань');
+  const trip = route() === 'request' ? application : draft;
+  const travelDate = formatTripDate(flight.back ? trip.dateRangeEnd : trip.dateRangeStart) || (flight.back ? '23 дек' : '21 дек');
   const target = (action === 'replace-flight' || action === 'revise-flight') ? (flight.back ? 'back' : 'out') : flight.id;
   return `<article class="flight-card${action?' with-action':''}">
     ${includeTag&&flight.tag?`<span class="tag top ${flight.color}">${flight.tag}</span>`:''}
     <div>
       <div class="flight-airline">${picture(flight.logo)}<span>${flight.airline}</span></div>
-      ${compact ? '' : `<p class="flight-route">${to}</p>`}
+      ${compact ? '' : `<p class="flight-route">${escape(destination)}<span aria-hidden="true">•</span>${escape(travelDate)}</p>`}
       <div class="clock-row">
         <div><strong>${flight.out}</strong><p class="airport">LED</p></div><span class="clock-line"></span><div><strong>${flight.in}</strong><p class="airport">VKO</p></div>
       </div>
     </div>
     <div class="flight-info"><span class="small">${flight.duration}</span><span class="muted">Прямой</span>${flightDetails()}</div>
-    <div class="flight-price"><span>${price(flight.price)}</span><div class="flight-baggage">${picture('baggage.svg')}${picture('baggage-none.svg')}</div></div>
+    <div class="flight-price"><span class="flight-fare">${price(flight.price)}</span><div class="flight-baggage">${picture('baggage.svg')}${picture('baggage-none.svg')}</div></div>
     ${action ? button(label,action,'',target) : ''}
   </article>`;
 }
@@ -198,17 +204,18 @@ function flightCard(flight, { compact = false, action = '', label = 'Выбра�
 function manualFlights() {
   const returning = flightLeg === 'back';
   const outboundChoices = [...outbound];
-  if (draft.service === 'Бизнес' || draft.service === 'Первый') outboundChoices.unshift(priceyFlight);
+  if (draft.service === 'Бизнес') outboundChoices.unshift(priceyFlight);
   const ordered = options => draft.sort === 'Сначала дешевле' ? [...options].sort((a,b)=>a.price-b.price) : options;
   const panel = (leg, choices) => {
     const inbound = leg === 'back';
     const active = leg === flightLeg;
     const city = draft.city || 'Казань';
     const label = inbound ? `${city} – Москва` : `Москва – ${city}`;
+    const selectedDate = formatTripDate(inbound ? draft.dateRangeEnd : draft.dateRangeStart, { weekday:true });
     return `<div data-flight-panel="${leg}" data-active="${active}" data-flight-clip="${!active && !inbound ? 73.2 : 0}">
       <div ${active ? '' : 'inert aria-hidden="true"'}>
         <h3 class="manual-flight-heading" tabindex="-1">${picture('plane.svg')}${escape(label)}</h3>
-        <p class="small">${inbound?'23 дек, ср':'21 дек, пн'}</p>
+        <p class="small">${escape(selectedDate || (inbound ? '23 дек, ср' : '21 дек, пн'))}</p>
         <div class="manual-flight-list">${ordered(choices).map(flight=>`<div class="tile">${flightCard(flight,{compact:true,action:'choose-flight',includeTag:true})}</div>`).join('')}</div>
       </div>
     </div>`;
@@ -238,13 +245,13 @@ function filterControl(action) {
 }
 
 function flightsPage() {
-  const selected = !editing && draft.out && draft.back;
-  const outboundFlight = draft.out && (selected || flightLeg === 'back') ? flights.get(draft.out) : recommendedOut;
+  const selected = !editing && chosenFlightLegs.has('out') && chosenFlightLegs.has('back');
+  const outboundFlight = selected ? flights.get(draft.out) : recommendedOut;
   const inboundFlight = selected ? flights.get(draft.back) : recommendedBack;
   return `<div data-figma="${selected?'444:13207':'444:10991'}">
     ${back(editing?'edit':'start')}${stepper(2)}
     <h1 class="flow-title">Можно выбрать готовый набор<br>рейсов или подобрать свои</h1>
-    ${selected?'<p class="manual-selected"><span class="accent">✓</span> Рейсы, которые вы выбрали</p>':''}
+    ${selected?`<p class="manual-selected">${picture('flight-selected-check.svg')}Рейсы, которые вы выбрали</p>`:''}
     <section class="tile flights-recommended ${selected?'is-selected':''}" aria-label="${selected?'Выбранные рейсы':'Готовый набор'}">
       ${selected?'':'<span class="tag top">Готовый набор</span>'}
       ${flightCard(outboundFlight,selected?{action:'revise-flight',label:'Заменить'}:{})}
@@ -271,26 +278,57 @@ function hotelCard(hotel, recommended = false) {
 }
 
 function hotelsPage() {
-  let choices = hotels.slice(1);
+  const locations = {
+    suvar: ['Ближайшие отели к ИТ-хабу Т-Банка в БЦ «Suvar Plaza»', ['apartment','bulgar','kroll','cosmos']],
+    firstHub: ['Рядом с первым ИТ-хабом Т-Банка', ['bulgar','apartment','kroll','cosmos']],
+    kazanOffice: ['Рядом с офисом Т-Банка на Гладилова, 54', ['cosmos','kroll','apartment','bulgar']],
+    center: ['Ближе к центру', ['kroll','cosmos']],
+    station: ['Ближе к вокзалу Казань-Пассажирская', ['kroll','cosmos','apartment']],
+    airport: ['Удобнее добраться до аэропорта', ['cosmos','bulgar','apartment']]
+  };
+  const location = draft.hotelLocation || 'suvar';
+  const [locationLabel, ranking] = locations[location];
+  const min = draft.hotelMin ?? 1031;
+  const max = draft.hotelMaxAmount ?? 336168;
+  let choices = ranking.map(id => hotels.find(hotel => hotel.id === id)).filter(hotel =>
+    (location !== 'suvar' || hotel.id !== 'apartment') && hotel.cost * 2 >= min && hotel.cost * 2 <= max);
   if (draft.hotelSort === 'Сначала дешевле') choices.sort((a,b)=>a.cost-b.cost);
-  if (draft.hotelMax === 'До 10 000 ₽') choices = choices.filter(hotel=>hotel.cost<=10000);
+  const hasRecommendation = location === 'suvar' && hotels[0].cost * 2 >= min && hotels[0].cost * 2 <= max;
+  const priceLabel = draft.hotelMin !== undefined ? `${price(min)} – ${price(max)}` : 'Цена';
   return `<div data-figma="444:11415">
     ${back(editing?'edit':'flights')}${stepper(3)}
     <div class="hotel-title-space">
-      <h1 class="flow-title" style="margin-bottom:0">Подобрали для вас<br>ближайший отель к офису</h1>
-      <div class="hotel-optout">${picture('hotel-star.png')}<span class="hotel-question">Точно не нужно?</span>${button('Не бронировать отель','skip-hotel')}</div>
+      <h1 class="flow-title" style="margin-bottom:0">${hasRecommendation?'Подобрали для вас<br>ближайший отель к офису':'Подберите отель<br>для командировки'}</h1>
+      <div class="hotel-optout">${button('Не бронировать отель','skip-hotel')}<span class="hotel-ask" aria-hidden="true">${picture('hotel-star.png')}<span class="hotel-question">Точно не хотите?</span></span></div>
     </div>
-    <div class="hotel-top">
+    ${hasRecommendation ? `<div class="hotel-top">
       ${hotelCard(hotels[0],true)}
       <button type="button" class="hotel-map" data-action="map">${picture('hotel-map.png')}${picture('map-route.svg','','map-route')}${picture('hotel-pin.svg','','map-hotel-pin')}<span class="map-office" aria-hidden="true"><span class="brand-mark">${picture('avatar.png')}</span></span><span class="map-expand">${picture('map-expand.svg')}</span><span class="map-label">${picture('location.svg')}На карте</span></button>
-    </div>
-    <section>
-      <h2>Другие варианты</h2>
+    </div>` : ''}
+    <section class="hotel-alternatives${hasRecommendation?'':' without-recommendation'}">
+      <h2>${hasRecommendation?'Другие варианты':'Варианты отелей'}</h2>
       <div class="section-row">
-        <select class="filter-select" aria-label="Цена отеля" data-field="hotel-price"><option>Цена</option><option${draft.hotelMax==='До 10 000 ₽'?' selected':''}>До 10 000 ₽</option></select>
+        <details class="hotel-price-filter">
+          <summary class="filter-select">${priceLabel}</summary>
+          <form class="hotel-price-menu" id="hotel-price-form">
+            <h3>Цена за 2 ночи</h3>
+            <div class="hotel-range-fields">
+              <label>От<input type="text" name="min" inputmode="numeric" value="${price(min)}" required></label>
+              <label>До<input type="text" name="max" inputmode="numeric" value="${price(max)}" required></label>
+            </div>
+            <p class="hotel-range-error" role="status"></p>
+            <button type="submit" class="btn primary">Применить</button>
+          </form>
+        </details>
         <div class="filters">${filterControl('hotel-filters')}${sortControl('hotel-sort',draft.hotelSort || 'Лучшее')}</div>
       </div>
-      <button type="button" class="btn ghost hotel-locator" data-action="map">Ближайшие отели к ИТ-хабу Т-банка в БЦ «Suvar Plaza» ${picture('chevron.svg')}</button>
+      <details class="hotel-locator">
+        <summary class="btn ghost">${locationLabel} ${picture('chevron.svg')}</summary>
+        <div class="hotel-location-menu">
+          ${Object.entries(locations).map(([id,[label]]) => `<button type="button" data-action="hotel-location" data-value="${id}" aria-pressed="${id===location}">${label}</button>`).join('')}
+        </div>
+      </details>
+      ${choices.length ? '' : '<p class="muted hotel-empty">По этим параметрам ничего не нашлось. Попробуйте изменить цену или расположение.</p>'}
       <div class="hotel-options">${choices.map(hotel=>hotelCard(hotel)).join('')}</div>
     </section>
   </div>`;
@@ -298,6 +336,11 @@ function hotelsPage() {
 
 function hotelSummary(id, editingHotel = false, approval = false) {
   const hotel = hotels.find(item=>item.id===id);
+  if (!hotel && !editingHotel && !approval) return `<section class="tile no-hotel hotel-review-offer">
+    ${picture('hotel-star.png')}
+    <div><h2>Без отеля</h2><p class="muted">Планы изменились? Можно ещё выбрать отель для поездки.</p></div>
+    <a class="btn primary" href="#hotel">К выбору отеля</a>
+  </section>`;
   if (!hotel) return `<div class="tile no-hotel inline-title"><span>Без отеля</span>${editingHotel?button('Выбрать отель','replace-hotel'):''}</div>`;
   const pictures = hotel.id === 'apartment' ? [hotel.photo,'hotel-bedroom.png'] : [hotel.photo];
   return `<section class="tile summary-hotel">
@@ -329,7 +372,7 @@ function review() {
   const inbound = flights.get(draft.back) || approvedBack;
   const selectedHotel = hotels.find(hotel=>hotel.id===draft.hotel);
   const total = out.price + inbound.price + (selectedHotel ? selectedHotel.cost * 2 : 0);
-  return `<div data-figma="448:22688">
+  return `<div class="review-screen" data-figma="448:22688">
     ${back('hotel')}${stepper(4)}
     <h1 class="flow-title">Финальные детали</h1>
     ${hadBudgetChange?`<p class="review-label">${picture('approved.svg')}Уложились в лимит</p>`:''}
@@ -344,11 +387,21 @@ function review() {
   </div>`;
 }
 
-function eventCard() {
+function eventCard(value = application, withPerson = false) {
+  const startDate = formatTripDate(value.dateRangeStart || '2026-12-21');
+  const endDate = formatTripDate(value.dateRangeEnd || '2026-12-23');
+  const length = Math.max(1, Math.round((Date.parse(value.dateRangeEnd || '2026-12-23') - Date.parse(value.dateRangeStart || '2026-12-21')) / 86400000) + 1);
+  const day = new Intl.PluralRules('ru').select(length);
+  const duration = `${length} ${day==='one'?'день':day==='few'?'дня':'дней'}`;
   return `<section class="tile event-card">
-    <h2>${eventTitle}</h2><p class="muted">Участники: ${people}</p>
+    <h2>${eventTitle}</h2>
+    <div class="event-people muted">${withPerson?picture('event-person.svg'):''}<p><span>Участники:</span> Ветлугин Иван,<br>Бондарчук Ольга, Елизавета Роднина</p></div>
     <div class="event-timeline">
-      <div><p class="small">21 дек</p><p class="muted">Москва</p></div><span class="line"></span><span class="muted">3 дня</span><span class="line"></span><div><p class="small">23 дек</p><p class="muted">Санкт-Петербург</p></div>
+      <div class="event-endpoint"><p>${escape(startDate)}</p><p class="muted">Москва</p></div>
+      <span class="line" aria-hidden="true"></span>
+      <div class="event-duration muted"><span>${duration}</span>${picture('event-bag.svg')}</div>
+      <span class="line" aria-hidden="true"></span>
+      <div class="event-endpoint"><p>${escape(endDate)}</p><p class="muted">Санкт-Петербург</p></div>
     </div>
   </section>`;
 }
@@ -356,15 +409,15 @@ function eventCard() {
 function requestPage() {
   const out = flights.get(application.out) || recommendedOut;
   const inbound = flights.get(application.back) || approvedBack;
-  return `<div data-figma="${application.status==='pending'?'448:23086':'444:12004'}">
+  return `<div class="request-screen" data-figma="${application.status==='pending'?'448:23086':'444:12004'}">
     ${back('home')}
     <div class="request-header">
       <div><h1>Заявка № 102202</h1>${status()}</div>
       ${button('Изменить командировку','edit-request')}
     </div>
     <div class="stack">
-      ${eventCard()}
-      <section class="tile flight-group">
+      ${eventCard(application, true)}
+      <section class="tile flight-group request-flight-group">
         <h2 class="overview-title">${picture('plane.svg')}Авиарейсы</h2>
         ${flightCard(out)}${flightCard(inbound)}
         <div class="right-actions">${button('Скачать билеты','document','primary pill','tickets')}</div>
@@ -373,18 +426,23 @@ function requestPage() {
     </div>
     <div class="review-foot">${documentSection()}</div>
     <section class="instructions">
-      <div class="inline-title"><h2>Что нужно делать после командировки?</h2><button class="btn" type="button" disabled>К форме</button></div>
-      <p class="muted">В течение 3-х рабочих дней после командировки нужно:</p>
-      <ol>
-        <li>Создать авансовый отчет, указать траты и прикрепить чеки.</li>
-        <li>Составить служебную записку об итогах командировки и достигнутых целях.</li>
-        <li>Отправить документы через форму в бухгалтерию.</li>
-        <li>Форма будет доступна после окончания командировки.</li>
-      </ol>
+      <div class="instructions-grid">
+        <div class="instructions-copy">
+          <h2>Что нужно делать после командировки?</h2>
+          <p class="muted">В течение 3-х рабочих дней после командировки нужно:</p>
+          <ol>
+            <li>Создать авансовый отчет, в котором будут описаны ваши траты (нужно прикрепить чеки). Все дополнительные траты свыше аванса будут возмещены компанией.</li>
+            <li>Составить служебную записку<br>об итогах командировки и достигнутых целях.</li>
+            <li>Отправить документы<br>через форму в бухгалтерию.</li>
+            <li>Все это можно сделать в специальной форме, которая будет доступна после окончания командировки.</li>
+          </ol>
+        </div>
+        <button class="btn" type="button" disabled>К форме</button>
+      </div>
       <h2 class="guide-title">${picture('guide.svg')}Памятка</h2>
       <div class="policy-grid">
-        <div class="tile"><h3>Командировка в выходные</h3><p class="muted">Порядок оплаты или отгула можно уточнить у руководителя.</p></div>
-        <div class="tile"><h3>Внезапная отмена поездки</h3><p class="muted">Если командировку отменили не по вине сотрудника, компания берет на себя штрафы за возврат билетов и отмену брони отеля.</p></div>
+        <div class="tile"><h3>Командировка<br>в выходные</h3><p class="muted">Если ваша командировка выпадает<br>на выходные, она оплачивается<br>в двойном размере (или в одинарном размере + отгул по выбору работника).</p></div>
+        <div class="tile"><h3>Внезапная отмена<br>поездки</h3><p class="muted">Если командировку отменили<br>не по вине сотрудника, компания сама берет на себя штрафы за возврат билетов и отмену брони отеля.</p></div>
         <div class="tile"><h3>Если у вас остались вопросы</h3><p class="muted">Обращайтесь к тревел-координаторам, руководителям или в бухгалтерию.</p></div>
       </div>
     </section>
@@ -395,27 +453,31 @@ function editPage() {
   const value = compare ? editBase : draft;
   const out = flights.get(value.out) || recommendedOut;
   const inbound = flights.get(value.back) || approvedBack;
-  return `<div data-figma="444:12272">
+  return `<div class="edit-screen" data-figma="444:12272">
     <div class="request-header">
       <div><h1>Заявка № 102202</h1>${status('editing')}</div>
-      ${button('Отменить редактирование','cancel-edit')}
+      ${button('Отменить редактирование','cancel-edit','large')}
     </div>
-    ${eventCard()}
+    ${eventCard(value)}
     <section class="edit-section">${directionForm(value)}</section>
     <div class="stack edit-summary" id="edit-options">
       <div class="tile flight-group">${flightCard(out,{action:'replace-flight',label:'Заменить'})}${flightCard(inbound,{action:'replace-flight',label:'Заменить'})}</div>
       ${hotelSummary(value.hotel,true)}
     </div>
-    <div class="right-actions" style="margin-top:13px">${button('Удерживайте для сравнения','compare','pill')}</div>
+    <div class="right-actions edit-compare"><button type="button" class="btn pill compare-button" data-action="compare">${picture('compare-hand.svg')}Удерживайте для сравнения</button></div>
     <div class="right-actions" style="margin-top:10px">${button('Отправить на согласование','confirm-edit','primary large')}</div>
   </div>`;
 }
 
-function budgetTicket(old) {
+function budgetTicket(flight, old) {
+  const times = `${flight.out} – ${flight.in}`;
+  const date = new Date(`${draft.dateRangeStart || '2026-12-21'}T00:00:00Z`);
+  const travelDate = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}).format(date);
+  const destination = escape(draft.city || 'Казань');
   return `<div class="budget-ticket ${old?'old':''}">
-    ${picture('pobeda.png')}
-    <div><p>${old?'<s>20:50 – 22:10</s>':'18:45 – 20:20'}</p><p class="muted">Москва – Казань</p></div>
-    <div class="budget-date"><p>${old?'<s>21 декабря</s>':'21 декабря'}</p><p class="muted">прямой</p></div>
+    ${picture(flight.logo, flight.airline)}
+    <div><p>${old?`<s>${times}</s>`:times}</p><p class="muted">Москва – ${destination}</p></div>
+    <div class="budget-date"><p>${old?`<s>${travelDate}</s>`:travelDate}</p><p class="muted">прямой</p></div>
   </div>`;
 }
 
@@ -432,12 +494,13 @@ function messageDialog(title, body, actions = button('Закрыть','close-dia
   openDialog(`<div class="dialog-copy"><h2 id="dialog-title">${escape(title)}</h2><p class="muted">${escape(body)}</p></div><div class="dialog-actions">${actions}</div>`);
 }
 
-function openBudget(to) {
+function openBudget(to, oldFlight = priceyFlight, replacement = recommendedOut) {
   postBudgetRoute = to;
+  budgetReplacement = replacement.id;
   openDialog(`${iconButton()}<div class="budget-head">
     <div class="budget-star"><canvas aria-hidden="true"></canvas></div>
     <div><h2 id="dialog-title">Бюджет превышен на 12 000 ₽</h2><p class="muted">Можно выбрать другой билет<br>в Казань и продолжить оформление</p></div></div>
-    <div class="budget-body">${budgetTicket(true)}${budgetTicket(false)}
+    <div class="budget-body">${budgetTicket(oldFlight,true)}${budgetTicket(replacement,false)}
       <div class="right-actions">${button('Заменить билет и продолжить','apply-budget','primary pill')}</div>
     </div>`, 'budget-dialog');
   const cta = dialog.querySelector('[data-action="apply-budget"]');
@@ -447,7 +510,9 @@ function openBudget(to) {
 function handleHotel(id) {
   draft.hotel = id;
   const destination = editing ? 'edit' : 'review';
-  if (draft.out === priceyFlight.id) {
+  if (forceBudgetAfterHotel) {
+    openBudget(destination, flights.get(draft.out), flights.get('pobeda-single'));
+  } else if (draft.out === priceyFlight.id) {
     openBudget(destination);
   } else {
     go(destination);
@@ -490,6 +555,8 @@ function newRequest() {
   editing = false;
   draft = createDraft();
   flightLeg = 'out';
+  chosenFlightLegs.clear();
+  forceBudgetAfterHotel = false;
   replaceDirection = null;
   hadBudgetChange = false;
   hotelPreview = 0;
@@ -527,34 +594,47 @@ const actions = {
   new: newRequest,
   'view-request': ()=>go('request'),
   complex: ()=>{ draft.complex = !draft.complex; redraw(); },
-  'flight-class': value=>{ draft.service = value; redraw(); },
+  'flight-class': value=>{
+    if (value === 'Первый') return;
+    draft.service = value;
+    redraw();
+  },
   'flight-set': ()=>{
     if (editing) {
       draft[replaceDirection] = replaceDirection==='back'?recommendedBack.id:recommendedOut.id;
       go('edit');
       return;
     }
-    openBudget('hotel');
+    draft.out = recommendedOut.id;
+    draft.back = recommendedBack.id;
+    chosenFlightLegs.clear();
+    flightLeg = 'out';
+    forceBudgetAfterHotel = true;
+    go('hotel');
   },
   'choose-flight': value=>{
     if (editing) {
       draft[replaceDirection] = value;
       if (value === priceyFlight.id) openBudget('edit');
       else go('edit');
-    } else if (flightLeg === 'out') {
-      draft.out = value;
-      if (draft.back) {
-        render();
-      } else {
-        changeFlightLeg('back');
-      }
     } else {
-      draft.back = value;
-      changeFlightLeg('out');
+      forceBudgetAfterHotel = false;
+      draft[flightLeg] = value;
+      chosenFlightLegs.add(flightLeg);
+      if (flightLeg === 'out' && !chosenFlightLegs.has('back')) changeFlightLeg('back');
+      else if (flightLeg === 'back') changeFlightLeg('out');
+      else redraw();
     }
   },
   'flights-next': ()=>go('hotel'),
-  'reset-flight-set': ()=>openBudget('hotel'),
+  'reset-flight-set': ()=>{
+    chosenFlightLegs.clear();
+    draft.out = null;
+    draft.back = null;
+    flightLeg = 'out';
+    forceBudgetAfterHotel = false;
+    render();
+  },
   'return-outbound': ()=>changeFlightLeg('out'),
   'revise-flight': direction=>{
     changeFlightLeg(direction);
@@ -563,19 +643,24 @@ const actions = {
     });
   },
   'flight-filters': ()=>messageDialog('Фильтры','Показаны только прямые рейсы.',button('Готово','close-dialog','primary')),
-  'hotel-filters': ()=>messageDialog('Фильтры отелей','Покажите варианты до 10 000 ₽ за ночь.',button('Применить','hotel-price-filter','primary')),
-  'hotel-price-filter': ()=>{ dialog.close(); draft.hotelMax = 'До 10 000 ₽'; redraw(); },
+  'hotel-filters': ()=>{
+    const filter = app.querySelector('.hotel-price-filter');
+    filter.open = true;
+    filter.querySelector('input').focus();
+  },
+  'hotel-location': location=>{
+    draft.hotelLocation = location;
+    redraw();
+    app.querySelector('.hotel-locator summary')?.focus({preventScroll:true});
+  },
   'hotel-photo': ()=>{ hotelPreview = (hotelPreview+1)%2; redraw(); },
   'choose-hotel': handleHotel,
-  'skip-hotel': ()=>messageDialog('Точно не нужно?','Продолжить оформление без бронирования отеля?',button('Выбрать отель','close-dialog','primary')+button('Не бронировать','skip-confirm','ghost')),
+  'skip-hotel': ()=>openDialog(`<div class="dialog-copy"><h2 id="dialog-title">Точно не нужно?</h2><p class="muted">Вы сможете выбрать отель до отправки заявки.</p></div><div class="dialog-actions">${button('Выбрать отель','close-dialog','primary')}${button('Продолжить без отеля','skip-confirm','ghost')}</div>`, 'hotel-skip-dialog'),
   'skip-confirm': ()=>{ dialog.close(); handleHotel(null); },
   map: ()=>openDialog(`<div class="tile-head"><h2 id="dialog-title">На карте</h2>${button('Закрыть','close-dialog')}</div>${picture('hotel-map.png','Карта отелей рядом с офисом','dialog-map-photo')}`,'dialog-large'),
   'apply-budget': ()=>{
-    draft.out = recommendedOut.id;
-    if (postBudgetRoute === 'hotel') {
-      draft.back = recommendedBack.id;
-      flightLeg = 'out';
-    }
+    draft.out = budgetReplacement;
+    forceBudgetAfterHotel = false;
     hadBudgetChange = true;
     dialog.close();
     go(postBudgetRoute);
@@ -587,6 +672,7 @@ const actions = {
     editing = true;
     compare = false;
     hadBudgetChange = false;
+    forceBudgetAfterHotel = false;
     go('edit');
   },
   'cancel-edit': ()=>{ editing = false; compare = false; go('request'); },
@@ -607,6 +693,25 @@ document.addEventListener('click', event => {
 });
 
 app.addEventListener('submit', event => {
+  if (event.target.id === 'hotel-price-form') {
+    event.preventDefault();
+    const fields = new FormData(event.target);
+    const amount = value => {
+      const digits = String(value).replace(/[\s₽]/g, '');
+      return /^\d{1,9}$/.test(digits) ? Number(digits) : NaN;
+    };
+    const min = amount(fields.get('min'));
+    const max = amount(fields.get('max'));
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
+      event.target.querySelector('.hotel-range-error').textContent = 'Укажите две суммы. Цена «от» не может быть больше цены «до».';
+      return;
+    }
+    draft.hotelMin = min;
+    draft.hotelMaxAmount = max;
+    redraw();
+    app.querySelector('.hotel-price-filter summary')?.focus({preventScroll:true});
+    return;
+  }
   if (event.target.id !== 'trip-form') return;
   event.preventDefault();
   flightLeg = 'out';
@@ -615,14 +720,21 @@ app.addEventListener('submit', event => {
 
 app.addEventListener('input', event => {
   const field = event.target.dataset.field;
-  if (['city','dates','note','via','purpose'].includes(field)) draft[field] = event.target.value;
+  if (['city','note','via','purpose'].includes(field)) draft[field] = event.target.value;
+});
+
+installTripCalendar(app, dates => {
+  Object.assign(draft, dates);
+  if (route() === 'edit') {
+    redraw();
+    app.querySelector('[data-date-toggle]')?.focus({preventScroll:true});
+  }
 });
 
 app.addEventListener('change', event => {
   const field = event.target.dataset.field;
   if (field === 'flight-sort') draft.sort = event.target.value;
   else if (field === 'hotel-sort') draft.hotelSort = event.target.value;
-  else if (field === 'hotel-price') draft.hotelMax = event.target.value;
   else return;
   redraw();
 });
