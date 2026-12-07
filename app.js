@@ -1,4 +1,5 @@
 import { animateMascot } from './mascot.js';
+import { captureFlightLayout, playFlightLayout } from './flight-motion.js';
 
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -83,17 +84,16 @@ function button(label, action, classes = '', value = '') {
 }
 
 function back(destination) {
-  return `<a class="back" href="#${destination}" aria-label="Назад">${picture('chevron-blue.svg')}</a>`;
+  return `<a class="back" href="#${destination}" aria-label="Назад">${picture('back-arrow.svg')}</a>`;
 }
 
 function stepper(step) {
-  const icons = ['multi-city.svg','plane.svg','hotel-key.svg','home-step.svg'];
   const labels = ['Направление','Рейсы','Отель','Финальные детали'];
-  const progress = [0,22,50.3,78.6,100][step];
-  return `<div class="stepper" role="list" aria-label="Шаги заявки" style="--progress:${progress}%">
-    ${picture(`step-${step}.svg`, '', 'stepper-shape')}
-    ${picture(`step-fill-${step}.svg`, '', 'stepper-progress')}
-    ${labels.map((label, i) => `<span role="listitem" class="${i<step?'done':''}" aria-label="${label}" ${i+1===step?'aria-current="step"':''}>${picture(icons[i])}</span>`).join('')}
+  return `<div class="stepper">
+    ${picture(`stepper-${step}.svg`)}
+    <ol class="visually-hidden" aria-label="Шаги заявки">
+      ${labels.map((label, i) => `<li${i+1===step?' aria-current="step"':''}>${label}</li>`).join('')}
+    </ol>
   </div>`;
 }
 
@@ -150,13 +150,13 @@ function directionForm(value = draft) {
         <div class="input-box"><label for="dates">Когда</label><input id="dates" name="dates" data-field="dates" value="${escape(value.dates)}" required></div>
       </div>
       ${value.complex ? '<div class="input-box" style="margin-top:12px"><label for="via">Через город</label><input id="via" name="via" data-field="via" value="' + escape(value.via) + '"></div>' : ''}
-      <button type="button" class="route-link" data-action="complex" aria-expanded="${value.complex}">${picture('multi-city.svg')}Сложный маршрут</button>
+      <button type="button" class="route-link" data-action="complex" aria-expanded="${value.complex}">${picture('route-accent.svg')}Сложный маршрут</button>
     </section>
     <section class="form-section">
       <h2>О командировке <small aria-hidden="true">*</small></h2>
       <label for="purpose" class="field-label">Цель поездки</label>
       <select class="select-box" id="purpose" data-field="purpose">${purposes.map(purpose=>`<option${purpose===value.purpose?' selected':''}>${purpose}</option>`).join('')}</select>
-      <textarea class="form-note" id="note" name="note" data-field="note" aria-label="Задачи командировки" placeholder="Расскажите подробнее какие именно задачи, на каком объекте или мероприятии вы планируете решать.&#10;Это войдет в основу вашей служебной записки.">${escape(value.note)}</textarea>
+      <div class="form-note-wrap"><textarea class="form-note" id="note" name="note" data-field="note" aria-label="Задачи командировки" placeholder="Расскажите подробнее какие именно задачи, на каком объекте или мероприятии вы планируете решать.&#10;Это войдет в основу вашей служебной записки.">${escape(value.note)}</textarea><span aria-hidden="true">*</span></div>
     </section>
   </div>`;
 }
@@ -197,31 +197,44 @@ function flightCard(flight, { compact = false, action = '', label = 'Выбра�
 
 function manualFlights() {
   const returning = flightLeg === 'back';
-  let choices = returning ? [...returnFlights] : [...outbound];
-  if (!returning && (draft.service === 'Бизнес' || draft.service === 'Первый')) choices.unshift(priceyFlight);
-  if (draft.sort === 'Сначала дешевле') choices.sort((a,b)=>a.price-b.price);
-  const label = returning ? 'Казань – Санкт-Петербург' : `Москва – ${draft.city || 'Казань'}`;
+  const outboundChoices = [...outbound];
+  if (draft.service === 'Бизнес' || draft.service === 'Первый') outboundChoices.unshift(priceyFlight);
+  const ordered = options => draft.sort === 'Сначала дешевле' ? [...options].sort((a,b)=>a.price-b.price) : options;
+  const panel = (leg, choices) => {
+    const inbound = leg === 'back';
+    const active = leg === flightLeg;
+    const city = draft.city || 'Казань';
+    const label = inbound ? `${city} – Москва` : `Москва – ${city}`;
+    return `<div data-flight-panel="${leg}" data-active="${active}" data-flight-clip="${!active && !inbound ? 73.2 : 0}">
+      <div ${active ? '' : 'inert aria-hidden="true"'}>
+        <h3 class="manual-flight-heading" tabindex="-1">${picture('plane.svg')}${escape(label)}</h3>
+        <p class="small">${inbound?'23 дек, ср':'21 дек, пн'}</p>
+        <div class="manual-flight-list">${ordered(choices).map(flight=>`<div class="tile">${flightCard(flight,{compact:true,action:'choose-flight',includeTag:true})}</div>`).join('')}</div>
+      </div>
+    </div>`;
+  };
   return `<section>
     <h2>Подобрать свои рейсы</h2>
     <div class="section-row">
-      <div><p class="small" style="margin-bottom:10px">Класс обслуживания</p>
+      <div><p class="flight-class-label">Класс обслуживания</p>
         <div class="chips" aria-label="Класс обслуживания">${travelClasses.map(value=>`<button type="button" class="chip ${draft.service===value?'active':''}" aria-pressed="${draft.service===value}" data-action="flight-class" data-value="${value}">${value}</button>`).join('')}</div>
       </div>
-      <div class="filters">${button('Фильтры','flight-filters','')}${sortControl('flight-sort',draft.sort)}</div>
+      <div class="filters">${filterControl('flight-filters')}${sortControl('flight-sort',draft.sort)}</div>
     </div>
-    <div class="flight-columns ${returning||editing?'return-step':''}">
-      <div>
-        <h3 class="manual-flight-heading">${picture('plane.svg')}${escape(label)}</h3>
-        <p class="small">${returning?'23 дек, ср':'21 дек, пн'}</p>
-        <div class="manual-flight-list">${choices.map(flight=>`<div class="tile">${flightCard(flight,{compact:true,action:'choose-flight',includeTag:true})}</div>`).join('')}</div>
-      </div>
-      ${returning||editing ? '' : `<aside class="preview-flight tile" aria-hidden="true"><h3>Казань – Санкт-Петербург</h3><p class="small">23 дек, ср</p><div class="manual-flight-list">${returnFlights.slice(0,2).map(flight=>flightCard(flight,{compact:true})).join('')}</div></aside>`}
+    <div class="flight-columns ${editing ? 'single-leg' : 'flight-route-deck'} ${returning||editing?'return-step':''}">
+      ${!editing || !returning ? panel('out',outboundChoices) : ''}
+      ${!editing || returning ? panel('back',returnFlights) : ''}
+      ${returning && !editing ? '<button type="button" class="flight-route-preview" data-action="return-outbound" aria-label="Вернуться к выбору рейса в Казань"></button>' : ''}
     </div>
   </section>`;
 }
 
 function sortControl(field, value) {
   return `<select class="filter-select" aria-label="Сортировка" data-field="${field}"><option${value==='Лучшее'?' selected':''}>Лучшее</option><option${value==='Сначала дешевле'?' selected':''}>Сначала дешевле</option></select>`;
+}
+
+function filterControl(action) {
+  return `<button type="button" class="btn filter-trigger" data-action="${action}">${picture('filter.svg')}Фильтры</button>`;
 }
 
 function flightsPage() {
@@ -232,7 +245,7 @@ function flightsPage() {
     ${back(editing?'edit':'start')}${stepper(2)}
     <h1 class="flow-title">Можно выбрать готовый набор<br>рейсов или подобрать свои</h1>
     ${selected?'<p class="manual-selected"><span class="accent">✓</span> Рейсы, которые вы выбрали</p>':''}
-    <section class="tile flights-recommended ${selected?'is-selected':''}">
+    <section class="tile flights-recommended ${selected?'is-selected':''}" aria-label="${selected?'Выбранные рейсы':'Готовый набор'}">
       ${selected?'':'<span class="tag top">Готовый набор</span>'}
       ${flightCard(outboundFlight,selected?{action:'revise-flight',label:'Заменить'}:{})}
       ${flightCard(inboundFlight,selected?{action:'revise-flight',label:'Заменить'}:{})}
@@ -269,13 +282,13 @@ function hotelsPage() {
     </div>
     <div class="hotel-top">
       ${hotelCard(hotels[0],true)}
-      <button type="button" class="hotel-map" data-action="map">${picture('hotel-map.png')}${picture('map-route.svg','','map-route')}<span class="map-expand">${picture('map-expand.svg')}</span><span class="map-label">${picture('location.svg')}На карте</span></button>
+      <button type="button" class="hotel-map" data-action="map">${picture('hotel-map.png')}${picture('map-route.svg','','map-route')}${picture('hotel-pin.svg','','map-hotel-pin')}<span class="map-office" aria-hidden="true"><span class="brand-mark">${picture('avatar.png')}</span></span><span class="map-expand">${picture('map-expand.svg')}</span><span class="map-label">${picture('location.svg')}На карте</span></button>
     </div>
     <section>
       <h2>Другие варианты</h2>
       <div class="section-row">
         <select class="filter-select" aria-label="Цена отеля" data-field="hotel-price"><option>Цена</option><option${draft.hotelMax==='До 10 000 ₽'?' selected':''}>До 10 000 ₽</option></select>
-        <div class="filters">${button('Фильтры','hotel-filters')}${sortControl('hotel-sort',draft.hotelSort || 'Лучшее')}</div>
+        <div class="filters">${filterControl('hotel-filters')}${sortControl('hotel-sort',draft.hotelSort || 'Лучшее')}</div>
       </div>
       <button type="button" class="btn ghost hotel-locator" data-action="map">Ближайшие отели к ИТ-хабу Т-банка в БЦ «Suvar Plaza» ${picture('chevron.svg')}</button>
       <div class="hotel-options">${choices.map(hotel=>hotelCard(hotel)).join('')}</div>
@@ -368,7 +381,7 @@ function requestPage() {
         <li>Отправить документы через форму в бухгалтерию.</li>
         <li>Форма будет доступна после окончания командировки.</li>
       </ol>
-      <h2 style="margin-top:35px">Памятка</h2>
+      <h2 class="guide-title">${picture('guide.svg')}Памятка</h2>
       <div class="policy-grid">
         <div class="tile"><h3>Командировка в выходные</h3><p class="muted">Порядок оплаты или отгула можно уточнить у руководителя.</p></div>
         <div class="tile"><h3>Внезапная отмена поездки</h3><p class="muted">Если командировку отменили не по вине сотрудника, компания берет на себя штрафы за возврат билетов и отмену брони отеля.</p></div>
@@ -465,6 +478,14 @@ function render(options = {}) {
 
 function redraw() { render({keepScroll:true}); }
 
+function changeFlightLeg(leg) {
+  const previous = captureFlightLayout(app);
+  flightLeg = leg;
+  redraw();
+  playFlightLayout(app, previous);
+  app.querySelector('[data-active="true"] .manual-flight-heading')?.focus({preventScroll:true});
+}
+
 function newRequest() {
   editing = false;
   draft = createDraft();
@@ -513,9 +534,7 @@ const actions = {
       go('edit');
       return;
     }
-    draft.out ||= recommendedOut.id;
-    draft.back = recommendedBack.id;
-    go('hotel');
+    openBudget('hotel');
   },
   'choose-flight': value=>{
     if (editing) {
@@ -527,19 +546,22 @@ const actions = {
       if (draft.back) {
         render();
       } else {
-        flightLeg = 'back';
-        redraw();
-        app.querySelector('.manual-flight-heading')?.scrollIntoView({behavior:'smooth',block:'center'});
+        changeFlightLeg('back');
       }
     } else {
       draft.back = value;
-      flightLeg = 'out';
-      render();
+      changeFlightLeg('out');
     }
   },
   'flights-next': ()=>go('hotel'),
-  'reset-flight-set': ()=>{ draft.out=null; draft.back=null; flightLeg='out'; render(); },
-  'revise-flight': direction=>{ flightLeg=direction; redraw(); app.querySelector('.manual-flight-heading')?.scrollIntoView({behavior:'smooth',block:'center'}); },
+  'reset-flight-set': ()=>openBudget('hotel'),
+  'return-outbound': ()=>changeFlightLeg('out'),
+  'revise-flight': direction=>{
+    changeFlightLeg(direction);
+    app.querySelector('[data-active="true"] .manual-flight-heading')?.scrollIntoView({
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth', block:'start'
+    });
+  },
   'flight-filters': ()=>messageDialog('Фильтры','Показаны только прямые рейсы.',button('Готово','close-dialog','primary')),
   'hotel-filters': ()=>messageDialog('Фильтры отелей','Покажите варианты до 10 000 ₽ за ночь.',button('Применить','hotel-price-filter','primary')),
   'hotel-price-filter': ()=>{ dialog.close(); draft.hotelMax = 'До 10 000 ₽'; redraw(); },
@@ -550,6 +572,10 @@ const actions = {
   map: ()=>openDialog(`<div class="tile-head"><h2 id="dialog-title">На карте</h2>${button('Закрыть','close-dialog')}</div>${picture('hotel-map.png','Карта отелей рядом с офисом','dialog-map-photo')}`,'dialog-large'),
   'apply-budget': ()=>{
     draft.out = recommendedOut.id;
+    if (postBudgetRoute === 'hotel') {
+      draft.back = recommendedBack.id;
+      flightLeg = 'out';
+    }
     hadBudgetChange = true;
     dialog.close();
     go(postBudgetRoute);

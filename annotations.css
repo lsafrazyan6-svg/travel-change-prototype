@@ -1,0 +1,97 @@
+.feedback-toolbar {
+  position: fixed;
+  z-index: 12;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+}
+
+#dialog .feedback-toolbar {
+  position: absolute;
+  inset: auto 12px 4px auto;
+}
+
+.feedback-button {
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid #555964;
+  border-radius: 10px;
+  color: #f6f7f8;
+  background: #272a31;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+#dialog .feedback-toolbar .feedback-button {
+  min-height: 23px;
+  padding-block: 1px;
+  font-size: 11px;
+}
+
+.feedback-button:hover { background: #363c46; }
+.feedback-button:disabled { opacity: .5; }
+.feedback-primary { background: #dbe8ff; color: #172b4d; border-color: transparent; }
+.feedback-primary:hover { background: #f1f6ff; }
+
+.feedback-hint {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: min(300px, 85vw);
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #252a35;
+  color: white;
+  font-size: 13px;
+}
+
+.feedback-picking #app,
+.feedback-picking #app :is(button, a, input, img),
+.feedback-picking #dialog :is(h2, p, img, canvas, button[data-action]) {
+  cursor: crosshair;
+}
+
+.feedback-pins { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+
+.feedback-pins .feedback-pin {
+  position: absolute;
+  min-height: 23px;
+  min-width: 23px;
+  padding: 1px 4px;
+  border: 2px solid #e9f1ff;
+  border-radius: 999px;
+  background: #275cb8;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+dialog.feedback-editor {
+  width: min(474px, calc(100% - 24px));
+  max-height: min(720px, calc(100dvh - 24px));
+}
+
+.feedback-head,
+.feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.feedback-actions { justify-content: flex-end; flex-wrap: wrap; }
+.feedback-close { border: 0; background: none; color: inherit; font-size: 24px; min-width: 36px; min-height: 36px; }
+.feedback-target, .feedback-privacy, .feedback-empty { margin: 8px 0 14px; color: #b2bbca; font-size: 13px; overflow-wrap: anywhere; }
+.feedback-editor label { display: block; margin-bottom: 5px; font-size: 15px; }
+.feedback-editor textarea { width: 100%; padding: 10px; resize: vertical; border: 1px solid #777d89; border-radius: 8px; color: white; background: #1b1e24; }
+.feedback-delete { margin-right: auto; color: #ffb6ac; }
+.feedback-list { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.feedback-list button { display: grid; gap: 4px; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.feedback-note-target { color: #b2bbca; }
+.feedback-copy { margin-bottom: 10px; }
+.feedback-live { position: fixed; z-index: 13; right: 12px; bottom: 54px; pointer-events: none; }
+.feedback-live.has-message { padding: 8px 10px; border-radius: 8px; background: #252a35; color: white; font-size: 13px; }

@@ -1,0 +1,57 @@
+/* The route deck keeps both directions present so Smart Animate has matching panels. */
+.flight-columns.flight-route-deck {
+  --rail-width: min(1104px, calc(100vw - 48px));
+  --flight-width: min(822px, calc(var(--rail-width) * .7445652174));
+  position: relative;
+  display: block;
+  width: calc(100% + (100vw - 100%) / 2);
+  padding-top: 20px;
+  margin-top: -20px;
+  overflow: clip;
+}
+.flight-route-deck [data-flight-panel] {
+  position: absolute;
+  top: 20px;
+  width: var(--flight-width);
+  clip-path: inset(-20px 0 0 0);
+}
+.flight-route-deck [data-flight-panel][data-active="true"] {
+  position: relative;
+  top: 0;
+  z-index: 1;
+}
+.flight-route-deck [data-flight-panel][data-active="false"] { opacity: .2; }
+.flight-route-deck [data-flight-panel="out"] { left: 0; }
+.flight-route-deck [data-flight-panel="back"] { left: calc(var(--flight-width) + 56px); }
+.flight-route-deck.return-step [data-flight-panel="out"] {
+  left: 32px;
+  clip-path: inset(-20px 73.2% 0 0);
+}
+.flight-route-deck.return-step [data-flight-panel="back"] {
+  left: calc(var(--rail-width) - var(--flight-width));
+  margin-top: 28px;
+}
+.flight-route-deck .flight-route-preview {
+  position: absolute;
+  top: 20px;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: calc(var(--rail-width) - var(--flight-width) - 14px);
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+}
+.flight-route-deck [data-flight-panel][data-active="false"] > div {
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .flight-columns.flight-route-deck {
+    --flight-width: 100%;
+    width: 100%;
+  }
+  .flight-route-deck [data-flight-panel="back"] { left: 100%; }
+  .flight-route-deck.return-step [data-flight-panel="out"] { left: -100%; }
+  .flight-route-deck.return-step [data-flight-panel="back"] { left: 0; margin-top: 0; }
+  .flight-route-deck .flight-route-preview { display: none; }
+}
