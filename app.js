@@ -1,3 +1,4 @@
+import { installPickers } from './trip-pickers.js';
 import { animateMascot } from './mascot.js';
 import { formatTripDate, installTripCalendar, tripCalendarField } from './trip-calendar.js';
 import { captureFlightLayout, playFlightLayout } from './flight-motion.js';
@@ -11,7 +12,7 @@ const escape = text => String(text ?? '').replaceAll('&','&amp;').replaceAll('<'
 const picture = (file, alt = '', classes = '') => `<img src="${assets}${file}" alt="${escape(alt)}" class="${classes}">`;
 const eventTitle = 'Стратегическая встреча с командой разработки';
 const savedPurpose = 'Провести рабочую встречу с командой проекта в московском офисе компании. Обсудить текущий статус проекта, результаты выполненных задач и вопросы, требующие совместного решения. Согласовать план работ и сроки запуска следующего этапа, распределить задачи между участниками и определить ответственных. По итогам встречи зафиксировать принятые решения и договорённости.';
-const purposes = ['Деловая встреча', 'Конференция', 'Обучение'];
+const purposes = ['Деловая встреча', 'Конференция', 'Обучение', 'Другая цель'];
 const travelClasses = ['Эконом', 'Комфорт', 'Бизнес', 'Первый'];
 const outbound = [
   { id:'s7-single', airline:'S7 Airlines', logo:'s7.svg', out:'18:45', in:'20:20', duration:'1ч в пути', price:7216, tag:'Самый быстрый', color:'blue' },
@@ -150,7 +151,8 @@ function directionForm(value = draft) {
     <section class="form-section">
       <h2>Направление</h2>
       <div class="field-row">
-        <div class="input-box"><label for="city">Куда</label><input id="city" name="city" data-field="city" value="${escape(value.city)}" list="cities" required><datalist id="cities"><option>Казань</option><option>Москва</option><option>Санкт-Петербург</option></datalist></div>
+        <div class="picker input-box"><label for="city">Куда</label><input id="city" name="city" data-field="city" value="${escape(value.city)}" autocomplete="off" aria-controls="city-list" aria-expanded="false" required>
+          <div id="city-list" class="picker-list" hidden>${[['Казань','KZN'],['Москва','MOW'],['Санкт-Петербург','LED']].map(([city,code])=>`<button type="button" data-choice="${city}" aria-pressed="${city===value.city}"><span>${city}<small>Россия</small></span><small>${code}</small></button>`).join('')}</div></div>
         ${tripCalendarField(value, escape)}
       </div>
       ${value.complex ? '<div class="input-box" style="margin-top:12px"><label for="via">Через город</label><input id="via" name="via" data-field="via" value="' + escape(value.via) + '"></div>' : ''}
@@ -159,7 +161,8 @@ function directionForm(value = draft) {
     <section class="form-section">
       <h2>О командировке <small aria-hidden="true">*</small></h2>
       <label for="purpose" class="field-label">Цель поездки</label>
-      <select class="select-box" id="purpose" data-field="purpose">${purposes.map(purpose=>`<option${purpose===value.purpose?' selected':''}>${purpose}</option>`).join('')}</select>
+      <div class="picker purpose-picker"><button type="button" class="select-box" id="purpose" data-field="purpose" value="${escape(value.purpose)}" aria-expanded="false" aria-controls="purpose-list">${escape(value.purpose)} <span aria-hidden="true">⌄</span></button>
+      <div id="purpose-list" class="picker-list" hidden>${purposes.map(purpose=>`<button type="button" data-choice="${purpose}" aria-pressed="${purpose===value.purpose}">${purpose}</button>`).join('')}</div></div>
       <div class="form-note-wrap"><textarea class="form-note" id="note" name="note" data-field="note" aria-label="Задачи командировки" placeholder="Расскажите подробнее какие именно задачи, на каком объекте или мероприятии вы планируете решать.&#10;Это войдет в основу вашей служебной записки.">${escape(value.note)}</textarea><span aria-hidden="true">*</span></div>
     </section>
   </div>`;
@@ -722,6 +725,8 @@ app.addEventListener('input', event => {
   const field = event.target.dataset.field;
   if (['city','note','via','purpose'].includes(field)) draft[field] = event.target.value;
 });
+
+installPickers(app);
 
 installTripCalendar(app, dates => {
   Object.assign(draft, dates);

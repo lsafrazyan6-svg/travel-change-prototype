@@ -58,19 +58,19 @@ export function installTripCalendar(app, onSelect) {
         const edge = key === start || key === end;
         const between = Boolean(end && key > start && key < end);
         return `<button type="button" data-calendar-date="${key}" aria-pressed="${edge || between}"
-          class="${edge ? 'range-edge' : between ? 'range-middle' : ''}"
+          class="${edge ? 'range-edge ' + (start === end || !end ? '' : key === start ? 'range-start' : 'range-end') : between ? 'range-middle' : ''}"
           aria-label="${formatTripDate(key, {weekday:true})}, ${date.getUTCFullYear()}">${index + 1}</button>`;
       }).join('');
       return `<section class="trip-calendar-month"><h3>${monthFormatter.format(first)} ${first.getUTCFullYear()}</h3>
         <div class="trip-calendar-grid">${weekdays.map(day => `<span class="trip-calendar-weekday">${day}</span>`).join('')}
         ${blanks}${cells}</div></section>`;
     };
-    panel.innerHTML = `<p class="trip-calendar-prompt" aria-live="polite">${waiting ? 'Выберите дату возвращения' : 'Выберите дату выезда'}</p>
+    panel.innerHTML = `<p class="visually-hidden" aria-live="polite">${waiting ? 'Выберите дату возвращения' : 'Выберите дату выезда'}</p>
       <div class="trip-calendar-controls">
         <button type="button" data-calendar-month="-1" aria-label="Предыдущий месяц">‹</button>
         <button type="button" data-calendar-month="1" aria-label="Следующий месяц">›</button>
       </div>
-      <div class="trip-calendar-months">${renderMonth(month)}${renderMonth(shiftMonth(month, 1))}</div>`;
+      <div class="trip-calendar-months">${renderMonth(month)}</div>`;
     const width = panel.offsetWidth;
     const rect = current.trigger.getBoundingClientRect();
     const left = Math.max(12, Math.min(rect.left, innerWidth - width - 12));
